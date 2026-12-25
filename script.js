@@ -3,6 +3,10 @@ const playButton = document.getElementById("playButton");
 const menu = document.getElementById("menu");
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
+const gameOverScreen = document.getElementById("gameOverScreen");
+const finalScore = document.getElementById("finalScore");
+const retryButton = document.getElementById("retryButton");
+const menuButton = document.getElementById("menuButton");
 
 // Paddle settings
 let paddleWidth = 130;
@@ -56,7 +60,8 @@ const brickOffsetLeft = 45;
 
 let bricks = [];
 let score = 0;
-
+let lives = 3;
+let level = 1;
 const brickColors = [
     "#e5b94e",
     "#79bb58",
@@ -64,18 +69,40 @@ const brickColors = [
     "#a855f7"
 ];
 
-// Start game
-playButton.addEventListener("click", function () {
+function startGame() {
     if (gameRunning) return;
 
+    score = 0;
+    lives = 3;
+    level = 1;
+
     menu.style.display = "none";
+    gameOverScreen.style.display = "none";
     canvas.style.display = "block";
 
-    gameRunning = true;
     createBricks();
-    gameLoop();
-});
+    resetBall();
 
+    gameRunning = true;
+    gameLoop();
+}
+playButton.addEventListener("click", startGame);
+retryButton.addEventListener("click", startGame);
+
+menuButton.addEventListener("click", function () {
+    gameRunning = false;
+    ballLaunched = false;
+
+    gameOverScreen.style.display = "none";
+    canvas.style.display = "none";
+    menu.style.display = "block";
+
+    score = 0;
+    lives = 3;
+    level = 1;
+
+    resetBall();
+});
 // Draw paddle
 function drawPaddle() {
     ctx.fillStyle = "#79bb58";
@@ -126,7 +153,7 @@ function createBricks() {
     }
 }
 
-// Draw bricks
+// Draw bricks bruh
 function drawBricks() {
     for (let brick of bricks) {
         if (brick.active) {
@@ -143,7 +170,7 @@ function drawBricks() {
     }
 }
 
-// Brick collision
+// Brick collision (;
 function checkBrickCollision() {
     for (let brick of bricks) {
         if (!brick.active) continue;
@@ -167,14 +194,58 @@ function checkBrickCollision() {
     }
 }
 
-// Score
+// Score<3
 function drawScore() {
     ctx.font = "24px VT323";
     ctx.fillStyle = "white";
     ctx.fillText("SCORE: " + score, 20, 30);
 }
 
-// Main game loop
+// Lives<3
+function drawLives() {
+    ctx.font = "26px VT323";
+    ctx.fillStyle = "#ef7777";
+    ctx.textAlign = "right";
+    ctx.fillText("♥ ".repeat(lives), canvas.width - 20, 30);
+    ctx.textAlign = "left";
+}
+
+function resetBall() {
+    ballLaunched = false;
+    ballSpeedX = 2;
+    ballSpeedY = -2.5;
+
+    paddleX = (canvas.width - paddleWidth) / 2;
+
+    ballX = paddleX + paddleWidth / 2;
+    ballY = paddleY - ballRadius;
+}
+function showGameOver() {
+    gameRunning = false;
+    canvas.style.display = "none";
+    gameOverScreen.style.display = "block";
+    finalScore.textContent = "SCORE: " + score;
+}
+function checkLevelComplete() {
+    if (bricks.every(brick => !brick.active)) {
+        level++;
+
+        createBricks();
+        resetBall();
+
+        ballSpeedX = 2 + (level - 1) * 0.3;
+        ballSpeedY = -2.5 - (level - 1) * 0.3;
+    }
+}
+function drawLevel() {
+    ctx.font = "24px VT323";
+    ctx.fillStyle = "white";
+    ctx.textAlign = "center";
+    ctx.fillText("LEVEL: " + level, canvas.width / 2, 30);
+    ctx.textAlign = "left";
+}
+
+// The loop of the game<3
 function gameLoop() {
     if (!gameRunning) return;
 
@@ -215,15 +286,20 @@ function gameLoop() {
             ballY = paddleY - ballRadius;
         }
 
-        // Game over
+        // Lose a life
         if (ballY - ballRadius > canvas.height) {
-            gameRunning = false;
-            alert("Game Over! Score: " + score);
-            document.location.reload();
-            return;
+            lives--;
+
+            if (lives <= 0) {
+                showGameOver();
+                return;
+            }
+
+            resetBall();
         }
 
         checkBrickCollision();
+        checkLevelComplete();
 
     } else {
         ballX = paddleX + paddleWidth / 2;
@@ -234,7 +310,8 @@ function gameLoop() {
     drawPaddle();
     drawBall();
     drawScore();
-
+    drawLives();
+    drawLevel();
     // Launch message
     if (!ballLaunched) {
         ctx.font = "24px VT323";
